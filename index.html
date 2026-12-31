@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hissabrix</title>
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#0f1020">
+<meta name="claude:search" content="Bangla personal money tracker. Add income and expenses by category, set a monthly budget, track money lent and borrowed, convert ringgit to taka. Dark mobile app look; also an expense manager or khata.">
+<style>
+:root{--bg:#0f1020;--card:#1b1d33;--tx:#f2f2f7;--mu:#9a9cb8;--ac:#7c5cff;--in:#2fd47a;--out:#ff6b6b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px system-ui,"Noto Sans Bengali",sans-serif;padding-bottom:80px}
+main{max-width:480px;margin:auto;padding:12px}.c{background:var(--card);border-radius:16px;padding:14px;margin-bottom:10px}
+button,input,select{font:inherit;color:inherit;border:0;border-radius:10px;padding:11px}input,select{background:#2a2c48;width:100%;margin-bottom:8px}
+button{background:var(--ac);cursor:pointer}.s{background:#2a2c48;padding:7px 12px}.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.mu{color:var(--mu);font-size:13px}.big{font-size:32px;font-weight:700}.in{color:var(--in)}.out{color:var(--out)}
+.bar{height:8px;background:#2a2c48;border-radius:9px;overflow:hidden;margin:4px 0 10px}.bar i{display:block;height:100%;background:var(--ac)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card)}nav button{flex:1;padding:10px 0;background:none;border-radius:0;color:var(--mu);font-size:13px}nav button.on{color:#fff;box-shadow:inset 0 3px var(--ac)}
+.menu{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.menu button{background:var(--card);border-radius:16px;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:2px}.menu span{font-size:28px}.menu b{font-size:13px}.menu small{color:var(--mu);font-size:11px}
+.item{padding:9px 0;border-bottom:1px solid #2c2e4a}[hidden]{display:none!important}
+</style></head><body><main>
+<h2 style="text-align:center;margin:2px 0 10px;letter-spacing:.5px">Hissa<span style="color:var(--ac)">brix</span></h2>
+<div class="row"><button class="s" id="prev">‹</button><b id="mon"></b><button class="s" id="next">›</button></div>
+<p class="mu" id="demo" style="text-align:center">এগুলো নমুনা ডেটা · <button class="s" id="clear">সব মুছে শুরু করি</button></p>
+<section id="t0">
+<div class="c"><div class="mu">হাতে আছে (এই মাস)</div><div class="big" id="bal"></div><div class="row"><span class="in" id="sin"></span><span class="out" id="sout"></span></div><div class="mu" id="ssv"></div></div>
+<div class="c"><div class="row"><span>মাসের বাজেট</span><span class="mu" id="bt"></span></div><div class="bar"><i id="bb"></i></div><div class="mu" id="bm"></div></div>
+<div class="menu"><button type="button" data-go="1" style="border-top:4px solid #7c5cff"><span>➕</span><b>যোগ করুন</b><small>আয় ও খরচ</small></button><button type="button" data-go="2" style="border-top:4px solid #2b9cff"><span>📊</span><b>রিপোর্ট</b><small>কোথায় কত খরচ</small></button><button type="button" data-go="3" style="border-top:4px solid #ff9f43"><span>🤝</span><b>ধার-বাকি</b><small>পাবো / দেবো</small></button><button type="button" data-go="4" style="border-top:4px solid #2fd47a"><span>🎯</span><b>সঞ্চয়</b><small>লক্ষ্য ও জমা</small></button><button type="button" data-go="2" style="border-top:4px solid #e056a0"><span>💱</span><b>RM → টাকা</b><small>রেট হিসাব</small></button><button type="button" data-go="5" style="border-top:4px solid #8a8fa8"><span>⚙️</span><b>সেটিং</b><small>বাজেট, ব্যাকআপ</small></button></div>
+<div class="c" id="list"></div></section>
+<section id="t1" hidden><form class="c" id="f">
+<select id="ty"><option value="out">খরচ</option><option value="in">আয়</option></select>
+<input id="am" type="number" step="0.01" min="0.01" inputmode="decimal" placeholder="কত টাকা (RM)" required>
+<select id="cat"></select><input id="no" placeholder="নোট (ইচ্ছে হলে)"><input id="dt" type="date" required><button style="width:100%">যোগ করুন</button></form></section>
+<section id="t2" hidden><div class="c" id="cats"></div>
+<div class="c"><b>RM → টাকা</b><div class="mu">আজকের রেট নিজে বসান</div><input id="rate" type="number" step="0.01" placeholder="১ RM = কত টাকা"><input id="rm" type="number" placeholder="কত RM"><div class="big" id="bdt">৳ 0</div></div></section>
+<section id="t3" hidden><form class="c" id="df"><select id="dk"><option value="get">আমি পাবো</option><option value="pay">আমি দেবো</option></select><input id="dn" placeholder="কার নাম" required><input id="da" type="number" step="0.01" min="0.01" placeholder="কত RM" required><button style="width:100%">বাকি লিখে রাখুন</button></form><div class="c" id="debts"></div></section>
+<section id="t4" hidden><div id="goals"></div><form class="c" id="gf"><b>নতুন সঞ্চয়ের লক্ষ্য</b><input id="gn" placeholder="কিসের জন্য (যেমন: ঈদ, মোটরসাইকেল)" required><input id="gt" type="number" min="1" step="0.01" placeholder="কত RM জমাতে চান" required><div class="mu">কবের মধ্যে (ইচ্ছে হলে)</div><input id="gd" type="date"><button style="width:100%">লক্ষ্য যোগ করুন</button></form></section>
+<section id="t5" hidden><div class="c"><b>মাসের বাজেট (RM)</b><input id="bud" type="number" min="0"></div>
+<div class="c"><b>ব্যাকআপ</b><div class="mu">কপি করে রাখুন, পরে বসিয়ে ফেরত আনুন</div><p><button class="s" id="cp">কপি করুন</button> <span class="mu" id="msg"></span></p><input id="rs" placeholder="ব্যাকআপ লেখা এখানে পেস্ট করুন"><button class="s" id="rb">ফেরত আনুন</button></div></section>
+</main><nav><button class="on">🏠 হোম</button><button>➕ যোগ</button><button>📊 রিপোর্ট</button><button>🤝 বাকি</button><button>🎯 সঞ্চয়</button><button>⚙️ সেটিং</button></nav>
+<script>
+const $=id=>document.getElementById(id),K="hisab1";
+const C={out:["🍚 খাবার","🏠 বাসা","🚌 যাতায়াত","✈️ দেশে পাঠানো","📱 মোবাইল","🛍️ অন্যান্য"],in:["💼 বেতন","⏱️ ওভারটাইম","🎁 অন্যান্য আয়"]};
+const iso=d=>new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10),today=iso(new Date());
+const demo=()=>{const m=today.slice(0,8)+"01";return{demo:true,goals:[{id:1,n:"✈️ দেশে যাওয়ার টিকিট (নমুনা)",t:1500,by:"",dep:[{a:600,d:m}]}],budget:1500,rate:"",debts:[{k:"get",n:"রফিক (নমুনা)",a:100}],tx:[["in",2200,0],["out",350,1],["out",600,3],["out",180,0],["out",45,2],["out",30,4]].map((x,i)=>({id:i+1,t:x[0],a:x[1],c:C[x[0]][x[2]],n:"",d:m}))}};
+let D;try{D=JSON.parse(localStorage.getItem(K))}catch(e){}if(!D)D=demo();if(!D.goals)D.goals=[];
+let month=today.slice(0,7);
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(D))}catch(e){}draw()};
+const rm=n=>(n<0?"-":"")+"RM "+Math.abs(n).toLocaleString("en",{maximumFractionDigits:2});
+const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!=null)e.textContent=text;if(cls)e.className=cls;return e};
+/* দুইবার চাপলে মোছে, ভুলে মুছে যাবে না */
+const del=fn=>{const b=el("button","✕","s");let armed;b.onclick=()=>{if(armed)return fn();armed=1;b.textContent="মুছব?"};return b};
+function draw(){
+const tx=D.tx.filter(x=>x.d.startsWith(month)).sort((a,b)=>b.d.localeCompare(a.d)||b.id-a.id);
+const sum=t=>tx.filter(x=>x.t===t).reduce((s,x)=>s+x.a,0),i=sum("in"),o=sum("out");
+$("mon").textContent=new Date(month+"-02").toLocaleDateString("bn",{month:"long",year:"numeric"});
+$("demo").hidden=!D.demo;const sv=D.goals.reduce((s,g)=>s+g.dep.filter(p=>p.d.startsWith(month)).reduce((q,p)=>q+p.a,0),0);$("ssv").textContent=sv?"🎯 এই মাসে সঞ্চয়ে রেখেছেন "+rm(sv):"";$("bal").textContent=rm(i-o-sv);$("sin").textContent="▲ আয় "+rm(i);$("sout").textContent="▼ খরচ "+rm(o);
+const p=D.budget?o/D.budget*100:0;$("bt").textContent=rm(o)+" / "+rm(D.budget||0);$("bb").style.width=Math.min(p,100)+"%";$("bb").style.background=p>=80?"var(--out)":"var(--ac)";
+$("bm").textContent=!D.budget?"সেটিং থেকে বাজেট দিন":p>100?"⚠️ বাজেট পার হয়ে গেছে "+rm(o-D.budget):"বাকি আছে "+rm(D.budget-o);
+const L=$("list");L.replaceChildren(el("b","লেনদেন"));if(!tx.length)L.append(el("p","এই মাসে কিছু নেই","mu"));
+tx.forEach(x=>{const r=el("div",null,"row item"),a=el("div");a.append(el("div",x.c),el("div",x.d+(x.n?" · "+x.n:""),"mu"));const z=el("span");z.style.flex=1;z.style.textAlign="right";z.textContent=(x.t==="in"?"+":"−")+rm(x.a);z.className=x.t;r.append(a,z,del(()=>{D.tx=D.tx.filter(y=>y!==x);save()}));L.append(r)});
+const R=$("cats");R.replaceChildren(el("b","কোথায় কত খরচ"));C.out.forEach(c=>{const v=tx.filter(x=>x.t==="out"&&x.c===c).reduce((s,x)=>s+x.a,0);if(!v)return;const r=el("div",null,"row");r.append(el("span",c),el("span",rm(v)+" · "+Math.round(v/o*100)+"%","mu"));const b=el("div",null,"bar"),f=el("i");f.style.width=v/o*100+"%";b.append(f);R.append(r,b)});if(!o)R.append(el("p","খরচ নেই","mu"));
+const B=$("debts");B.replaceChildren(el("b","ধার-বাকি"));D.debts.forEach(x=>{const r=el("div",null,"row item");const a=el("span",x.n+" · "+(x.k==="get"?"পাবো ":"দেবো ")+rm(x.a),x.k==="get"?"in":"out");r.append(a,del(()=>{D.debts=D.debts.filter(y=>y!==x);save()}));B.append(r)});if(!D.debts.length)B.append(el("p","কোনো বাকি নেই","mu"));
+const G=$("goals");G.replaceChildren();D.goals.forEach(g=>{const got=g.dep.reduce((s,p)=>s+p.a,0),pc=Math.min(100,got/g.t*100),left=Math.max(0,g.t-got);const c=el("div",null,"c"),h=el("div",null,"row");h.append(el("b",g.n),del(()=>{D.goals=D.goals.filter(y=>y!==g);save()}));const bar=el("div",null,"bar"),f=el("i");f.style.width=pc+"%";f.style.background="var(--in)";f.style.transition="width .8s";bar.append(f);
+let tip=left?"আর লাগবে "+rm(left):"🎉 লক্ষ্য পূরণ হয়েছে!";if(left&&g.by){const[y,m]=g.by.split("-").map(Number),[ty,tm]=today.split("-").map(Number),n=Math.max(1,(y-ty)*12+m-tm);tip+=" · মাসে "+rm(Math.ceil(left/n))+" রাখলে হবে"}
+const form=el("form",null,"row"),inp=el("input"),btn=el("button","জমা");inp.type="number";inp.step="0.01";inp.min="0.01";inp.required=true;inp.placeholder="RM";inp.style.margin=0;btn.style.whiteSpace="nowrap";form.append(inp,btn);form.onsubmit=e=>{e.preventDefault();const a=+inp.value;if(!(a>0))return;g.dep.push({a,d:today});save()};
+c.append(h,el("div",rm(got)+" / "+rm(g.t)+" ("+Math.floor(pc)+"%)","mu"),bar,el("p",tip,left?"mu":"in"),form);G.append(c)});
+$("bdt").textContent="৳ "+Math.round((+$("rm").value||0)*(+$("rate").value||0)).toLocaleString("en")}
+const tabs=[...document.querySelectorAll("nav button")];const go=n=>{tabs.forEach((b,i)=>{b.classList.toggle("on",i===n);$("t"+i).hidden=i!==n})};tabs.forEach((b,i)=>b.onclick=()=>go(i));document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{go(+b.dataset.go);scrollTo(0,0)});
+const cats=()=>$("cat").replaceChildren(...C[$("ty").value].map(c=>el("option",c)));$("ty").onchange=cats;cats();$("dt").value=today;$("bud").value=D.budget||"";$("rate").value=D.rate||"";
+const real=()=>{if(D.demo){D.demo=false;D.tx=[];D.debts=[];D.goals=[];D.budget=0;$("bud").value=""}};
+$("f").onsubmit=e=>{e.preventDefault();const a=+$("am").value;if(!(a>0))return;real();D.tx.push({id:Date.now(),t:$("ty").value,a,c:$("cat").value,n:$("no").value.trim(),d:$("dt").value});month=$("dt").value.slice(0,7);$("am").value=$("no").value="";save();go(0)};
+$("df").onsubmit=e=>{e.preventDefault();real();D.debts.push({k:$("dk").value,n:$("dn").value.trim(),a:+$("da").value});$("dn").value=$("da").value="";save()};
+$("gf").onsubmit=e=>{e.preventDefault();real();D.goals.push({id:Date.now(),n:$("gn").value.trim(),t:+$("gt").value,by:$("gd").value,dep:[]});$("gn").value=$("gt").value=$("gd").value="";save()};
+$("clear").onclick=()=>{real();save()};
+$("bud").onchange=()=>{D.budget=+$("bud").value||0;save()};$("rate").oninput=()=>{D.rate=$("rate").value;save()};$("rm").oninput=draw;
+const shift=n=>{const[y,m]=month.split("-").map(Number);month=iso(new Date(y,m-1+n,1)).slice(0,7);draw()};$("prev").onclick=()=>shift(-1);$("next").onclick=()=>shift(1);
+$("cp").onclick=()=>navigator.clipboard.writeText(JSON.stringify(D)).then(()=>$("msg").textContent="কপি হয়েছে ✓",()=>{$("rs").value=JSON.stringify(D);$("msg").textContent="নিচের লেখাটা কপি করুন"});
+$("rb").onclick=()=>{try{const x=JSON.parse($("rs").value);if(!Array.isArray(x.tx)||!Array.isArray(x.debts))throw 0;D=x;if(!Array.isArray(D.goals))D.goals=[];$("rs").value="";$("bud").value=D.budget||"";save();$("msg").textContent="ফেরত এসেছে ✓"}catch(e){$("msg").textContent="লেখাটা ঠিক নেই"}};
+const F=["ty","am","cat","no","dt","dk","dn","da","rm","gn","gt","gd"];
+window.claude?.hot?.snapshot?.(()=>Object.fromEntries(F.map(i=>[i,$(i).value])));
+const boot=d=>{if(d&&d.ty){$("ty").value=d.ty;cats();F.forEach(i=>$(i).value=d[i])}draw()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
+</script></body></html>
